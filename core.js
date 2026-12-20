@@ -24,18 +24,22 @@ const CONSTANTS = {
   pi: {
     key: 'pi', symbol: 'π', value: Math.PI, name: 'Pirthday', term: 'pirthday',
     approx: '3.14159265359…', shape: 'circle',
+    fullName: 'Pi', wiki: 'https://en.wikipedia.org/wiki/Pi',
   },
   e: {
     key: 'e', symbol: 'e', value: Math.E, name: 'Eirthday', term: 'eirthday',
     approx: '2.71828182846…', shape: 'square',
+    fullName: "Euler's number", wiki: 'https://en.wikipedia.org/wiki/E_(mathematical_constant)',
   },
   phi: {
     key: 'phi', symbol: 'φ', value: (1 + Math.sqrt(5)) / 2, name: 'Phirthday', term: 'phirthday',
     approx: '1.61803398875…', shape: 'triangle',
+    fullName: 'Golden ratio', wiki: 'https://en.wikipedia.org/wiki/Golden_ratio',
   },
   delta: {
     key: 'delta', symbol: 'δ', value: 4.66920160910299, name: 'Deltirthday', term: 'deltirthday',
     approx: '4.66920160910…', shape: 'diamond',
+    fullName: 'Feigenbaum constant', wiki: 'https://en.wikipedia.org/wiki/Feigenbaum_constants',
   },
 };
 

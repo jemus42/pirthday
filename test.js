@@ -31,6 +31,12 @@ assert.deepStrictEqual(cross(['e']), ['e^π:e', 'π^e:e']);
 assert.deepStrictEqual(cross(['pi', 'e']), ['e^π:e', 'π^e:pi']);
 assert.deepStrictEqual(cross(['phi', 'delta']), []);
 
+for (const c of Object.values(CONSTANTS)) {
+  assert(c.fullName, `${c.key} has a full name`);
+  assert(c.wiki.startsWith('https://en.wikipedia.org/wiki/'), `${c.key} links to Wikipedia`);
+  assert(Math.abs(parseFloat(c.approx) - c.value) < 1e-9, `${c.key} shows its real value`);
+}
+
 const lateToday = new Date(2026, 11, 20, 23, 30);
 assert.strictEqual(isPastDate(new Date(2026, 11, 20), lateToday), false);
 assert.strictEqual(isPastDate(new Date(2026, 11, 19), lateToday), true);

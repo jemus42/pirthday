@@ -134,6 +134,7 @@ function buildToggles(container, options, stateKey) {
     const button = el('button', 'toggle');
     button.type = 'button';
     button.dataset.key = option.key;
+    if (option.title) button.title = option.title;
     button.append(...option.content);
     button.addEventListener('click', () => {
       const active = state[stateKey];
@@ -175,7 +176,14 @@ function applyBranding() {
   document.querySelector('.tagline').textContent =
     `Celebrate your birthday in multiples of ${joinWords(active.map((c) => c.symbol))}`;
   $('results-title').textContent = `Your ${name}s`;
-  $('constant-approx').textContent = active.map((c) => `${c.symbol} ≈ ${c.approx}`).join(' · ');
+  $('constant-info').replaceChildren(...active.map((c) => {
+    const link = el('a', '', c.fullName);
+    link.href = c.wiki;
+    link.title = `${c.fullName} on Wikipedia`;
+    const item = el('li');
+    item.append(el('span', 'constant-value', `${c.symbol} ≈ ${c.approx}`), link);
+    return item;
+  }));
 }
 
 // --- results ---
@@ -277,7 +285,11 @@ function load() {
 function init() {
   buildToggles(
     $('constants'),
-    Object.values(CONSTANTS).map((c) => ({ key: c.key, content: [createGlyph(c.key, true), c.symbol] })),
+    Object.values(CONSTANTS).map((c) => ({
+      key: c.key,
+      title: `${c.fullName} ≈ ${c.approx}`,
+      content: [createGlyph(c.key, true), c.symbol],
+    })),
     'constants',
   );
   buildToggles(

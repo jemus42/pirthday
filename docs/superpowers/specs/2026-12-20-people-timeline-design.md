@@ -95,13 +95,14 @@ Both `isPast` and `getRelativeTime` currently compare against the present moment
   The page starts with one empty row. The limit is 6 people and 24 characters per name. **(call)**
   Unnamed people show as "You" when alone, otherwise "Person 2" and so on by row position.
 - **Constants:** four independent toggle buttons, π on by default.
+  Below them, each selected constant shows its approximate value and a Wikipedia link. The buttons carry the same value as a tooltip.
 - **Operations:** six independent toggle buttons, labelled in plain words with an example, e.g. "Factorials (π!)".
 - The last active constant and the last active operation can't be switched off.
 - Results update on every change, so the Calculate button goes away. **(call)**
   Rows without a valid date are left out. With no valid rows, results stay hidden.
 
 With one constant selected the page takes its branding, as now.
-With several, the heading stays "Pirthday Calculator" and the tagline and footer list the selected symbols. **(call)**
+With several, the heading stays "Pirthday Calculator" and the tagline lists the selected symbols. **(call)**
 
 ### Timeline view
 

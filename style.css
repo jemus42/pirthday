@@ -634,3 +634,39 @@ button:disabled {
   color: var(--color-accent);
   font-size: 0.85rem;
 }
+
+.constant-info {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.constant-info li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+}
+
+.constant-value {
+  font: 1.15rem 'Cambria Math', 'Times New Roman', serif;
+}
+
+.constant-info a {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.constant-info a:hover {
+  color: var(--color-text);
+}
+
+@media (max-width: 480px) {
+  .constant-value {
+    font-size: 0.95rem;
+  }
+
+  .constant-info a {
+    font-size: 0.8rem;
+  }
+}
