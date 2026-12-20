@@ -13,20 +13,38 @@
       <p class="tagline">Celebrate your birthday in multiples of π</p>
     </header>
 
-    <section class="input-section">
-      <div class="constant-select" role="group" aria-label="Choose constant">
-        <button type="button" class="constant-option active" data-constant="pi" aria-pressed="true">π</button>
-        <button type="button" class="constant-option" data-constant="e" aria-pressed="false">e</button>
+    <section class="input-section" aria-label="Settings">
+      <div>
+        <h2 class="field-title">Birthdays</h2>
+        <div id="people" class="people"></div>
+        <button type="button" id="add-person" class="secondary-btn">Add person</button>
       </div>
-      <label for="birthday">Enter your birthday</label>
-      <input type="date" id="birthday" name="birthday">
-      <button id="calculate" type="button">Calculate Pirthdays</button>
+      <div role="group" aria-labelledby="constants-title">
+        <h2 class="field-title" id="constants-title">Constants</h2>
+        <div id="constants" class="toggles"></div>
+      </div>
+      <div role="group" aria-labelledby="kinds-title">
+        <h2 class="field-title" id="kinds-title">Operations</h2>
+        <div id="kinds" class="toggles"></div>
+      </div>
+      <button type="button" id="past" class="toggle" aria-pressed="false">Show past dates</button>
     </section>
 
-    <section id="results" class="results hidden">
-      <h2>Your Pirthdays</h2>
-      <div id="pirthday-list" class="pirthday-list"></div>
-      <button id="download-ics" type="button" class="download-btn">Download .ics</button>
+    <section id="results" class="results" hidden>
+      <h2 id="results-title">Your Pirthdays</h2>
+      <div class="view-switch" role="group" aria-label="View">
+        <button type="button" data-view="timeline">Timeline</button>
+        <button type="button" data-view="list">List</button>
+      </div>
+      <p id="empty" class="empty" hidden>No upcoming dates within 101 years. Turn on “Show past dates” to see earlier ones.</p>
+      <div id="timeline-view" hidden></div>
+      <div id="pirthday-list" class="pirthday-list" hidden></div>
+      <div class="actions">
+        <button id="download-ics" type="button" class="secondary-btn">Download .ics</button>
+        <button id="copy-link" type="button" class="secondary-btn">Copy link</button>
+      </div>
+      <p class="note">Anyone with the link can see the names and birthdays in it.</p>
+      <p id="copy-status" class="note" role="status"></p>
     </section>
   </main>
 
