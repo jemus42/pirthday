@@ -37,7 +37,21 @@
         <button type="button" data-view="list">List</button>
       </div>
       <p id="empty" class="empty" hidden>No upcoming dates within 101 years. Turn on “Show past dates” to see earlier ones.</p>
-      <div id="timeline-view" hidden></div>
+      <div id="timeline-view" hidden>
+        <div class="timeline-bar">
+          <p class="note">Filled: multiples. Outlined: other operations.</p>
+          <div class="zoom">
+            <button type="button" id="zoom-out" class="secondary-btn" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-in" class="secondary-btn" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div id="timeline" class="timeline"></div>
+        <div id="detail" class="detail" aria-live="polite"></div>
+        <div id="next-up-section">
+          <h3 class="field-title">Next up</h3>
+          <ol id="next-up" class="next-up"></ol>
+        </div>
+      </div>
       <div id="pirthday-list" class="pirthday-list" hidden></div>
       <div class="actions">
         <button id="download-ics" type="button" class="secondary-btn">Download .ics</button>
@@ -58,6 +72,7 @@
   </footer>
 
   <script src="core.js"></script>
+  <script src="timeline.js"></script>
   <script src="ui.js"></script>
 </body>
 </html>

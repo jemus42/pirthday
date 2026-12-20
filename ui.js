@@ -168,11 +168,8 @@ function renderList(milestones) {
   $('pirthday-list').replaceChildren(...cards);
 }
 
-function renderTimeline(milestones) {
-  renderList(milestones);
-}
-
 function render() {
+  rememberCentre();
   syncToggles();
   applyBranding();
 
@@ -253,6 +250,8 @@ function init() {
       update();
     });
   }
+  $('zoom-out').addEventListener('click', () => changeZoom(-1));
+  $('zoom-in').addEventListener('click', () => changeZoom(1));
   $('download-ics').addEventListener('click', downloadICS);
   $('copy-link').addEventListener('click', copyLink);
   window.addEventListener('hashchange', load);
