@@ -164,7 +164,8 @@ The button exports upcoming milestones for all people, constants and operations 
 Classic scripts, because ES modules don't load when `index.html` is opened from disk.
 
 - `core.js`: constants, milestones, dates, overlap offsets, state encoding and decoding, `.ics`. No DOM access, and requirable from Node.
-- `ui.js`: inputs, timeline, list, export button.
+- `ui.js`: inputs, list, link and export buttons.
+- `timeline.js`: the timeline view.
 - `script.js` goes away and `test.js` requires `core.js`.
 
 ## Testing
@@ -178,7 +179,7 @@ Classic scripts, because ES modules don't load when `index.html` is opened from 
 - state surviving a round trip, including names with `~`, `&`, emoji and HTML, plus malformed fragments
 - `.ics` names, UIDs for two people with the same birthday, and octet folding
 
-Checked by hand in a browser: 1 and 6 people, all constants and operations on, phone width, keyboard only, and a link with HTML in a name.
+Checked by hand in a browser: a half-typed date while adding or removing people, a rejected date, someone with no upcoming dates in a group, 1 and 6 people, all constants and operations on, phone width, keyboard only, and a link with HTML in a name.
 
 ## Left to the builder
 

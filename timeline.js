@@ -6,7 +6,8 @@ const timeline = {
   zoom: DEFAULT_ZOOM,
   start: null,
   centre: null, // date kept in place across re-renders, null until first shown
-  selected: null,
+  selected: null, // what the viewer picked, null while the next date is shown
+  shown: null,
   markers: new Map(),
 };
 
@@ -60,7 +61,7 @@ function createMarker(m, x, top, room) {
   icon.append(createGlyph(m.constant, m.kind === 'multiple'));
   button.append(icon);
   if (labelWidth(m.label) <= room) button.append(el('span', 'marker-label', m.label));
-  button.addEventListener('click', () => selectMilestone(m));
+  button.addEventListener('click', () => pickMilestone(m));
   timeline.markers.set(keyOf(m), button);
   return button;
 }
@@ -95,6 +96,7 @@ function createLane(person, milestones, width) {
     || placed[0];
   if (entry) entry.button.tabIndex = 0;
   plot.append(...buttons);
+  if (!buttons.length) plot.append(el('span', 'lane-empty', noDatesText()));
   plot.addEventListener('keydown', (e) => {
     const i = buttons.indexOf(document.activeElement);
     const target = {
@@ -133,10 +135,15 @@ function createAxis(end, width) {
   return axis;
 }
 
-function selectMilestone(m) {
-  timeline.markers.get(timeline.selected)?.removeAttribute('aria-current');
+function pickMilestone(m) {
   timeline.selected = keyOf(m);
-  const button = timeline.markers.get(timeline.selected);
+  showMilestone(m);
+}
+
+function showMilestone(m) {
+  timeline.markers.get(timeline.shown)?.removeAttribute('aria-current');
+  timeline.shown = keyOf(m);
+  const button = timeline.markers.get(timeline.shown);
   button.setAttribute('aria-current', 'true');
   for (const other of button.parentElement.children) other.tabIndex = -1;
   button.tabIndex = 0;
@@ -167,7 +174,7 @@ function renderNextUp(upcoming) {
     );
     button.append(what, el('span', 'next-up-when', `${formatDate(m.date)} · ${getRelativeTime(m.date)}`));
     button.addEventListener('click', () => {
-      selectMilestone(m);
+      pickMilestone(m);
       scrollToDate(m.date);
       timeline.markers.get(keyOf(m)).focus({ preventScroll: true });
       $('timeline').scrollIntoView({ block: 'nearest' });
@@ -218,7 +225,7 @@ function renderTimeline(milestones) {
 
   const upcoming = milestones.filter((m) => !m.isPast);
   renderNextUp(upcoming);
-  selectMilestone(
+  showMilestone(
     milestones.find((m) => keyOf(m) === timeline.selected) || upcoming[0] || milestones[0],
   );
 }

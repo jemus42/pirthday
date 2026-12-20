@@ -47,46 +47,85 @@ function labelFor(person) {
 
 // --- inputs ---
 
-function renderPeople() {
-  const rows = state.people.map((person, i) => {
-    const row = el('div', 'person-row');
+function isoDate(date) {
+  return icsDate(date).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+}
 
-    const name = el('input');
-    name.type = 'text';
-    name.value = person.name;
-    name.maxLength = MAX_NAME;
-    name.placeholder = 'Name (optional)';
-    name.autocomplete = 'off';
-    name.setAttribute('aria-label', `Name of person ${i + 1}`);
-    name.addEventListener('input', () => {
-      person.name = cleanName(name.value);
-      update();
-    });
+function createPersonRow(person) {
+  const row = el('div', 'person-row');
 
-    const date = el('input');
-    date.type = 'date';
-    date.value = person.date;
-    date.setAttribute('aria-label', `Birthday of person ${i + 1}`);
-    date.addEventListener('input', () => {
-      person.date = date.value;
-      update();
-    });
-
-    const remove = el('button', 'remove-btn', '×');
-    remove.type = 'button';
-    remove.setAttribute('aria-label', `Remove person ${i + 1}`);
-    remove.addEventListener('click', () => {
-      state.people.splice(i, 1);
-      if (!state.people.length) state.people.push({ name: '', date: '' });
-      renderPeople();
-      update();
-      $('people').querySelector('input').focus();
-    });
-
-    row.append(name, date, remove);
-    return row;
+  const name = el('input');
+  name.type = 'text';
+  name.value = person.name;
+  name.maxLength = MAX_NAME;
+  name.placeholder = 'Name (optional)';
+  name.autocomplete = 'off';
+  name.addEventListener('input', () => {
+    person.name = cleanName(name.value);
+    update();
   });
-  $('people').replaceChildren(...rows);
+
+  const today = new Date();
+  const date = el('input');
+  date.type = 'date';
+  date.value = person.date;
+  date.min = isoDate(new Date(today.getFullYear() - 150, today.getMonth(), today.getDate()));
+  date.max = isoDate(today);
+
+  const error = el('p', 'date-error', `Enter a full date between ${date.min} and today.`);
+  error.hidden = true;
+  const showError = (show) => {
+    error.hidden = !show;
+    date.setAttribute('aria-invalid', String(show));
+    // Screen readers read a description even when it is hidden.
+    if (show) date.setAttribute('aria-describedby', error.id);
+    else date.removeAttribute('aria-describedby');
+  };
+  date.addEventListener('input', () => {
+    person.date = date.value;
+    if (isValidBirthday(date.value, new Date())) showError(false);
+    update();
+  });
+  // Waiting for blur avoids complaining about a date that is still being typed.
+  date.addEventListener('blur', () => {
+    showError(date.validity.badInput
+      || (date.value !== '' && !isValidBirthday(date.value, new Date())));
+  });
+
+  const remove = el('button', 'remove-btn', '×');
+  remove.type = 'button';
+  remove.addEventListener('click', () => {
+    state.people.splice(state.people.indexOf(person), 1);
+    row.remove();
+    if (!state.people.length) addPerson();
+    timeline.selected = null; // keyed by row position, which just changed
+    numberRows();
+    update();
+    $('people').querySelector('input').focus();
+  });
+
+  row.append(name, date, remove, error);
+  return row;
+}
+
+// Rows are added and removed one at a time, since rebuilding would wipe a
+// half-typed date that the input doesn't expose yet.
+function addPerson() {
+  const person = { name: '', date: '' };
+  state.people.push(person);
+  $('people').append(createPersonRow(person));
+}
+
+function numberRows() {
+  [...$('people').children].forEach((row, i) => {
+    const [name, date] = row.querySelectorAll('input');
+    const error = row.querySelector('.date-error');
+    name.setAttribute('aria-label', `Name of person ${i + 1}`);
+    date.setAttribute('aria-label', `Birthday of person ${i + 1}`);
+    error.id = `date-error-${i + 1}`;
+    if (!error.hidden) date.setAttribute('aria-describedby', error.id);
+    row.querySelector('.remove-btn').setAttribute('aria-label', `Remove person ${i + 1}`);
+  });
   $('add-person').disabled = state.people.length >= MAX_PEOPLE;
 }
 
@@ -123,10 +162,9 @@ function syncToggles() {
   }
 }
 
-function listSymbols(constants) {
-  const symbols = constants.map((c) => c.symbol);
-  const last = symbols.pop();
-  return symbols.length ? `${symbols.join(', ')} and ${last}` : last;
+function joinWords(words) {
+  const last = words[words.length - 1];
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${last}` : last;
 }
 
 function applyBranding() {
@@ -135,12 +173,16 @@ function applyBranding() {
   document.title = `${name} Calculator`;
   document.querySelector('h1').textContent = `${name} Calculator`;
   document.querySelector('.tagline').textContent =
-    `Celebrate your birthday in multiples of ${listSymbols(active)}`;
+    `Celebrate your birthday in multiples of ${joinWords(active.map((c) => c.symbol))}`;
   $('results-title').textContent = `Your ${name}s`;
   $('constant-approx').textContent = active.map((c) => `${c.symbol} ≈ ${c.approx}`).join(' · ');
 }
 
 // --- results ---
+
+function noDatesText() {
+  return state.past ? 'No dates with these operations' : 'No upcoming dates';
+}
 
 function renderList(milestones) {
   const named = shownPeople().length > 1;
@@ -165,6 +207,11 @@ function renderList(milestones) {
     card.append(info, el('div', `pirthday-status ${when}`, getRelativeTime(m.date)));
     return card;
   });
+  const missing = shownPeople().filter((i) => !milestones.some((m) => m.person === i));
+  if (cards.length && missing.length) {
+    const names = joinWords(missing.map(labelFor));
+    cards.unshift(el('p', 'note', `${noDatesText()} for ${names}.`));
+  }
   $('pirthday-list').replaceChildren(...cards);
 }
 
@@ -181,6 +228,9 @@ function render() {
   const timeline = currentView() === 'timeline';
   $('results').hidden = !shown.length;
   $('empty').hidden = visible.length > 0;
+  $('empty').textContent = buildMilestones(state.constants, state.kinds).length
+    ? 'No upcoming dates within 101 years. Turn on “Show past dates” to see earlier ones.'
+    : 'These operations give no dates for the selected constants.';
   $('timeline-view').hidden = !timeline || !visible.length;
   $('pirthday-list').hidden = timeline;
   $('download-ics').disabled = !visible.some((m) => !m.isPast);
@@ -217,8 +267,10 @@ async function copyLink() {
 
 function load() {
   state = decodeState(location.hash);
-  if (!state.people.length) state.people.push({ name: '', date: '' });
-  renderPeople();
+  $('people').replaceChildren(...state.people.map(createPersonRow));
+  if (!state.people.length) addPerson();
+  numberRows();
+  timeline.selected = null;
   render();
 }
 
@@ -235,8 +287,8 @@ function init() {
   );
 
   $('add-person').addEventListener('click', () => {
-    state.people.push({ name: '', date: '' });
-    renderPeople();
+    addPerson();
+    numberRows();
     update();
     $('people').lastElementChild.querySelector('input').focus();
   });

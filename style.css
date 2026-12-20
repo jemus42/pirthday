@@ -618,3 +618,19 @@ button:disabled {
   max-width: 640px;
   margin-inline: auto;
 }
+
+.lane-empty {
+  position: sticky;
+  left: calc(var(--names) + 36px);
+  display: inline-block;
+  padding: 0.3rem 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.date-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-accent);
+  font-size: 0.85rem;
+}
