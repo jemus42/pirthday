@@ -248,10 +248,69 @@ function buildICS(milestones, people, now = new Date()) {
   return lines.map(foldLine).join('\r\n') + '\r\n';
 }
 
+const MAX_PEOPLE = 6;
+const MAX_NAME = 24;
+
+function cleanName(name) {
+  // The u flag makes \p{Cs} match only lone surrogates, which can't be URI-encoded.
+  const clean = name.replace(/\p{Cc}/gu, ' ').replace(/\p{Cs}/gu, '\ufffd').trim();
+  return [...clean].slice(0, MAX_NAME).join('').trim();
+}
+
+function isValidBirthday(dateString, now) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return false;
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = parseBirthday(dateString);
+  // Dates like 30 February roll over instead of failing to parse.
+  if (date.getMonth() !== month - 1 || date.getDate() !== day) return false;
+  const earliest = new Date(now.getFullYear() - 150, now.getMonth(), now.getDate());
+  return year > 0 && date >= earliest && date <= now;
+}
+
+function personLabel(people, index) {
+  return people[index].name || (people.length === 1 ? 'You' : `Person ${index + 1}`);
+}
+
+function encodeState({ people, constants, kinds, past, view }, now = new Date()) {
+  const params = new URLSearchParams();
+  for (const { name, date } of people) {
+    if (isValidBirthday(date, now)) params.append('p', `${date}~${cleanName(name)}`);
+  }
+  params.set('c', constants.join(','));
+  params.set('k', kinds.join(','));
+  params.set('past', past ? '1' : '0');
+  if (view) params.set('view', view);
+  return params.toString().replace(/%2C/g, ',').replace(/%7E/g, '~');
+}
+
+function decodeState(hash, now = new Date()) {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const pick = (key, known, fallback) => {
+    const asked = (params.get(key) || '').split(',');
+    const found = known.filter((k) => asked.includes(k));
+    return found.length ? found : [...fallback];
+  };
+  const view = params.get('view');
+  return {
+    people: params.getAll('p')
+      .map((p) => {
+        const [date, ...name] = p.split('~');
+        return { name: cleanName(name.join('~')), date };
+      })
+      .filter((p) => isValidBirthday(p.date, now))
+      .slice(0, MAX_PEOPLE),
+    constants: pick('c', Object.keys(CONSTANTS), DEFAULT_CONSTANTS),
+    kinds: pick('k', KINDS.map((k) => k.key), DEFAULT_KINDS),
+    past: params.get('past') === '1',
+    view: ['timeline', 'list'].includes(view) ? view : null,
+  };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     CONSTANTS, KINDS, DEFAULT_CONSTANTS, DEFAULT_KINDS,
     buildMilestones, isPastDate, getRelativeTime,
     parseBirthday, calculateMilestones, buildICS,
+    cleanName, isValidBirthday, personLabel, encodeState, decodeState,
   };
 }

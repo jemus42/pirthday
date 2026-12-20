@@ -2,6 +2,7 @@ const assert = require('assert');
 const {
   CONSTANTS, KINDS, buildMilestones, isPastDate, getRelativeTime,
   parseBirthday, calculateMilestones, buildICS,
+  cleanName, isValidBirthday, encodeState, decodeState, personLabel,
 } = require('./core.js');
 
 // --- milestones and dates ---
@@ -72,5 +73,33 @@ assert(unfold(longIcs).includes('🎂'.repeat(24)), 'characters survive folding'
 const hostile = [{ name: 'A\r\nBEGIN:VALARM', date: '1990-03-14' }];
 const hostileIcs = buildICS(calculateMilestones({ people: hostile, constants: ['pi'], kinds: ['multiple'], past: false }, now), hostile, now);
 assert(!/^BEGIN:VALARM/m.test(hostileIcs), 'a name cannot add lines');
+
+// --- link state ---
+const state = {
+  people: [
+    { name: 'A~b & <img src=x onerror=alert(1)>'.slice(0, 24), date: '1990-03-14' },
+    { name: 'Zoë 🎂', date: '1992-07-01' },
+    { name: '', date: '2000-02-29' },
+  ],
+  constants: ['pi', 'phi'], kinds: ['multiple', 'cross'], past: true, view: 'list',
+};
+assert.deepStrictEqual(decodeState('#' + encodeState(state, now), now), state);
+assert(!encodeState({ ...state, view: null }, now).includes('view='));
+assert.strictEqual(
+  encodeState({ people: [{ name: 'Lukas', date: '1990-03-14' }], constants: ['pi', 'e'], kinds: ['multiple', 'power'], past: false, view: null }, now),
+  'p=1990-03-14~Lukas&c=pi,e&k=multiple,power&past=0');
+
+const defaults = { people: [], constants: ['pi'], kinds: ['multiple', 'power'], past: false, view: null };
+for (const bad of ['', '#', '#%E0%A4%A', '#c=nope&k=&view=grid&past=x&zzz=1', '#p=2021-02-30~A&p=2026-12-21~B&p=1800-01-01~C&p=junk']) {
+  assert.deepStrictEqual(decodeState(bad, now), defaults, bad);
+}
+assert.strictEqual(decodeState('#' + 'p=1990-03-14&'.repeat(9), now).people.length, 6);
+assert.deepStrictEqual(decodeState('#c=e,pi,e', now).constants, ['pi', 'e'], 'canonical order, no repeats');
+assert.strictEqual(isValidBirthday('2026-12-20', now), true, 'born today');
+assert.strictEqual(cleanName(' a\r\nb '), 'a  b');
+assert.strictEqual([...cleanName('🎂'.repeat(30))].length, 24);
+assert.strictEqual(cleanName('a\ud83c'), 'a\ufffd');
+assert.strictEqual(personLabel([{ name: '' }], 0), 'You');
+assert.strictEqual(personLabel([{ name: 'A' }, { name: '' }], 1), 'Person 2');
 
 console.log('all tests passed');
