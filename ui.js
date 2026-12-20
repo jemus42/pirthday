@@ -37,9 +37,15 @@ function applyBranding(c) {
   document.getElementById('constant-approx').textContent = `${c.symbol} ≈ ${c.approx}`;
 }
 
+function milestonesFor(past) {
+  return calculateMilestones({
+    people: [{ name: '', date: birthday }], constants: [activeConstant.key], kinds: DEFAULT_KINDS, past,
+  });
+}
+
 function recompute() {
   if (!birthday) return;
-  renderPirthdays(calculatePirthdays(birthday, activeConstant));
+  renderPirthdays(milestonesFor(true));
 }
 
 function setConstant(key) {
@@ -71,7 +77,7 @@ function init() {
       birthdayInput.focus();
       return;
     }
-    birthday = new Date(birthdayInput.value + 'T00:00:00');
+    birthday = birthdayInput.value;
     recompute();
   });
 
@@ -81,7 +87,7 @@ function init() {
 
   document.getElementById('download-ics').addEventListener('click', () => {
     if (!birthday) return;
-    const ics = buildICS(calculatePirthdays(birthday, activeConstant), activeConstant, birthday);
+    const ics = buildICS(milestonesFor(false), [{ name: '', date: birthday }]);
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;

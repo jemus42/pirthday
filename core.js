@@ -161,23 +161,30 @@ function getRelativeTime(date, now = new Date()) {
   }
 }
 
-function calculatePirthdays(birthday, c) {
-  const now = new Date();
-  return buildMilestones([c.key], DEFAULT_KINDS).map((m) => {
-    const date = addYearsToDate(birthday, m.multiplier);
-    return {
-      ...m,
-      date,
-      isPast: isPastDate(date, now),
-      yearsValue: m.multiplier.toFixed(4),
-    };
+function parseBirthday(dateString) {
+  return new Date(`${dateString}T00:00:00`);
+}
+
+function calculateMilestones({ people, constants, kinds, past }, now = new Date()) {
+  const milestones = buildMilestones(constants, kinds);
+  const result = [];
+  people.forEach(({ date: birthday }, person) => {
+    if (!birthday) return;
+    const born = parseBirthday(birthday);
+    for (const m of milestones) {
+      const date = addYearsToDate(born, m.multiplier);
+      const isPast = isPastDate(date, now);
+      if (isPast && !past) continue;
+      result.push({ ...m, person, date, isPast, yearsValue: m.multiplier.toFixed(4) });
+    }
   });
+  return result.sort((x, y) => x.date - y.date || x.person - y.person);
 }
 
 function icsEscape(text) {
   return String(text)
     .replace(/[\\;,]/g, (m) => '\\' + m)
-    .replace(/\n/g, '\\n');
+    .replace(/\r\n|\r|\n/g, '\\n');
 }
 
 function icsDate(d) {
@@ -192,20 +199,25 @@ function icsStamp(d) {
   return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
 
+// RFC 5545 limits lines to 75 octets, not characters.
 function foldLine(line) {
-  if (line.length <= 75) return line;
-  let out = line.slice(0, 75);
-  let rest = line.slice(75);
-  while (rest.length > 74) {
-    out += '\r\n ' + rest.slice(0, 74);
-    rest = rest.slice(74);
+  const encoder = new TextEncoder();
+  let out = '';
+  let used = 0;
+  for (const char of line) {
+    const size = encoder.encode(char).length;
+    if (used + size > 75) {
+      out += '\r\n ';
+      used = 1;
+    }
+    out += char;
+    used += size;
   }
-  return out + '\r\n ' + rest;
+  return out;
 }
 
-function buildICS(pirthdays, c, birthday) {
-  const stamp = icsStamp(new Date());
-  const base = birthday.getTime();
+function buildICS(milestones, people, now = new Date()) {
+  const stamp = icsStamp(now);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -213,15 +225,22 @@ function buildICS(pirthdays, c, birthday) {
     'CALSCALE:GREGORIAN',
   ];
 
-  for (const p of pirthdays.filter((x) => !x.isPast)) {
-    const end = new Date(p.date.getFullYear(), p.date.getMonth(), p.date.getDate() + 1);
+  for (const m of milestones.filter((x) => !x.isPast)) {
+    const { name, date: birthday } = people[m.person];
+    const c = CONSTANTS[m.constant];
+    const end = new Date(m.date.getFullYear(), m.date.getMonth(), m.date.getDate() + 1);
+    // Unnamed UIDs keep their original form so re-importing replaces earlier exports.
+    const uid = [parseBirthday(birthday).getTime(), m.multiplier.toFixed(4)];
+    if (name) uid.push(encodeURIComponent(name));
+    const age = `≈${m.yearsValue} years`;
+
     lines.push('BEGIN:VEVENT');
-    lines.push(`UID:${base}-${p.multiplier.toFixed(4)}@pirthday`);
+    lines.push(`UID:${uid.join('-')}@pirthday`);
     lines.push(`DTSTAMP:${stamp}`);
-    lines.push(`DTSTART;VALUE=DATE:${icsDate(p.date)}`);
+    lines.push(`DTSTART;VALUE=DATE:${icsDate(m.date)}`);
     lines.push(`DTEND;VALUE=DATE:${icsDate(end)}`);
-    lines.push(`SUMMARY:${icsEscape(`${p.label} ${c.name} · ≈${p.yearsValue} years`)}`);
-    lines.push(`DESCRIPTION:${icsEscape(`Your ${p.label} ${c.term}: ≈${p.yearsValue} years old.`)}`);
+    lines.push(`SUMMARY:${icsEscape(`${name ? `${name}: ` : ''}${m.label} ${c.name} · ${age}`)}`);
+    lines.push(`DESCRIPTION:${icsEscape(`${name ? `${name}'s` : 'Your'} ${m.label} ${c.term}: ${age} old.`)}`);
     lines.push('END:VEVENT');
   }
 
@@ -232,6 +251,7 @@ function buildICS(pirthdays, c, birthday) {
 if (typeof module !== 'undefined') {
   module.exports = {
     CONSTANTS, KINDS, DEFAULT_CONSTANTS, DEFAULT_KINDS,
-    buildMilestones, isPastDate, getRelativeTime, calculatePirthdays, buildICS,
+    buildMilestones, isPastDate, getRelativeTime,
+    parseBirthday, calculateMilestones, buildICS,
   };
 }

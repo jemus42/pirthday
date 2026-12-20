@@ -1,6 +1,7 @@
 const assert = require('assert');
 const {
-  CONSTANTS, KINDS, buildMilestones, isPastDate, getRelativeTime, buildICS,
+  CONSTANTS, KINDS, buildMilestones, isPastDate, getRelativeTime,
+  parseBirthday, calculateMilestones, buildICS,
 } = require('./core.js');
 
 // --- milestones and dates ---
@@ -35,23 +36,41 @@ assert.strictEqual(getRelativeTime(new Date(2026, 11, 20), lateToday), 'Today!')
 assert.strictEqual(getRelativeTime(new Date(2026, 11, 21), lateToday), 'in 1 day');
 assert.strictEqual(getRelativeTime(new Date(2026, 11, 19), lateToday), '1 day ago');
 
-// --- buildICS(pirthdays, c, birthday) ---
-const bday = new Date('1990-03-14T00:00:00');
+// --- calendar export ---
+const unnamed = [{ name: '', date: '1990-03-14' }];
 const sample = [
-  { label: 'π²', yearsValue: '9.8696', multiplier: 9.8696, date: new Date('1999-12-01T00:00:00'), isPast: true },
-  { label: '10π', yearsValue: '31.4159', multiplier: 31.4159, date: new Date('2099-08-20T00:00:00'), isPast: false },
+  { label: 'π²', kind: 'power', constant: 'pi', person: 0, yearsValue: '9.8696', multiplier: 9.8696, date: new Date(1999, 11, 1), isPast: true },
+  { label: 'a,b;c', kind: 'multiple', constant: 'pi', person: 0, yearsValue: '31.4159', multiplier: 31.4159, date: new Date(2099, 7, 20), isPast: false },
 ];
-const ics = buildICS(sample, CONSTANTS.pi, bday);
-assert(ics.startsWith('BEGIN:VCALENDAR\r\n'), 'starts with VCALENDAR');
-assert(ics.trimEnd().endsWith('END:VCALENDAR'), 'ends with VCALENDAR');
-assert(ics.includes('\r\n'), 'uses CRLF');
-assert.strictEqual((ics.match(/BEGIN:VEVENT/g) || []).length, 1, 'future-only: one VEVENT');
-assert(ics.includes('DTSTART;VALUE=DATE:20990820'), 'all-day DTSTART on local date');
-assert(ics.includes('DTEND;VALUE=DATE:20990821'), 'all-day DTEND is next day');
+const framed = buildICS(sample, unnamed);
+assert(framed.startsWith('BEGIN:VCALENDAR\r\n'), 'starts with VCALENDAR');
+assert(framed.trimEnd().endsWith('END:VCALENDAR'), 'ends with VCALENDAR');
+assert.strictEqual((framed.match(/BEGIN:VEVENT/g) || []).length, 1, 'future-only: one VEVENT');
+assert(framed.includes('DTSTART;VALUE=DATE:20990820'), 'all-day DTSTART on local date');
+assert(framed.includes('DTEND;VALUE=DATE:20990821'), 'all-day DTEND is next day');
+assert(framed.includes('a\\,b\\;c'), 'escapes comma and semicolon in text values');
 
-// escaping
-const esc = [{ label: 'a,b;c', yearsValue: '1.0', multiplier: 1, date: new Date('2099-01-02T00:00:00'), isPast: false }];
-const ics2 = buildICS(esc, CONSTANTS.pi, bday);
-assert(ics2.includes('a\\,b\\;c'), 'escapes comma and semicolon in text values');
+const now = new Date(2026, 11, 20);
+const people = [{ name: '', date: '1990-03-14' }, { name: 'Alex', date: '1990-03-14' }];
+const ms = calculateMilestones({ people, constants: ['pi'], kinds: ['multiple'], past: false }, now);
+assert(ms.every((m) => !m.isPast));
+assert.deepStrictEqual([...new Set(ms.map((m) => m.person))].sort(), [0, 1]);
+
+const unfold = (s) => s.replace(/\r\n /g, '');
+const ics = buildICS(ms, people, now);
+const uids = unfold(ics).match(/^UID:.*$/gm);
+assert.strictEqual(new Set(uids).size, uids.length, 'shared birthday, distinct UIDs');
+assert(uids.includes(`UID:${parseBirthday('1990-03-14').getTime()}-37.6991@pirthday`), 'unnamed UID unchanged');
+assert(unfold(ics).includes('SUMMARY:12π Pirthday · ≈37.6991 years'));
+assert(unfold(ics).includes('SUMMARY:Alex: 12π Pirthday · ≈37.6991 years'));
+
+const long = [{ name: '🎂'.repeat(24), date: '1990-03-14' }];
+const longIcs = buildICS(calculateMilestones({ people: long, constants: ['pi'], kinds: ['multiple'], past: false }, now), long, now);
+assert(longIcs.split('\r\n').every((l) => Buffer.byteLength(l) <= 75), 'folded at 75 octets');
+assert(unfold(longIcs).includes('🎂'.repeat(24)), 'characters survive folding');
+
+const hostile = [{ name: 'A\r\nBEGIN:VALARM', date: '1990-03-14' }];
+const hostileIcs = buildICS(calculateMilestones({ people: hostile, constants: ['pi'], kinds: ['multiple'], past: false }, now), hostile, now);
+assert(!/^BEGIN:VALARM/m.test(hostileIcs), 'a name cannot add lines');
 
 console.log('all tests passed');
