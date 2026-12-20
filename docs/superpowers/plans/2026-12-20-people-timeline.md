@@ -221,7 +221,7 @@ assert.strictEqual(personLabel([{ name: 'A' }, { name: '' }], 1), 'Person 2');
 - [ ] **Step 1: Write the failing tests**
 
 ```js
-assert.deepStrictEqual(assignOffsets([0, 10, 24, 30, 60], 24), [0, 1, 0, 1, 0]);
+assert.deepStrictEqual(assignOffsets([0, 10, 24, 30, 60], 24), [0, 1, 0, 2, 0]);
 assert.deepStrictEqual(assignOffsets([]), []);
 
 const newborn = [{ name: '', date: '2026-12-20' }];

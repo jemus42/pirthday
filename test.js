@@ -3,6 +3,7 @@ const {
   CONSTANTS, KINDS, buildMilestones, isPastDate, getRelativeTime,
   parseBirthday, calculateMilestones, buildICS,
   cleanName, isValidBirthday, encodeState, decodeState, personLabel,
+  ZOOM_STEPS, MARKER_PX, dateToX, assignOffsets,
 } = require('./core.js');
 
 // --- milestones and dates ---
@@ -101,5 +102,21 @@ assert.strictEqual([...cleanName('🎂'.repeat(30))].length, 24);
 assert.strictEqual(cleanName('a\ud83c'), 'a\ufffd');
 assert.strictEqual(personLabel([{ name: '' }], 0), 'You');
 assert.strictEqual(personLabel([{ name: 'A' }, { name: '' }], 1), 'Person 2');
+
+// --- overlap offsets ---
+assert.deepStrictEqual(assignOffsets([0, 10, 24, 30, 60], 24), [0, 1, 0, 2, 0]);
+assert.deepStrictEqual(assignOffsets([]), []);
+
+const newborn = [{ name: '', date: '2026-12-20' }];
+for (const c of Object.keys(CONSTANTS)) {
+  const row = calculateMilestones({ people: newborn, constants: [c], kinds: KINDS.map((k) => k.key), past: true }, now);
+  for (const zoom of ZOOM_STEPS) {
+    const xs = row.map((m) => dateToX(m.date, now, zoom));
+    const rows = assignOffsets(xs);
+    xs.forEach((x, i) => xs.slice(0, i).forEach((y, j) => {
+      assert(rows[i] !== rows[j] || x - y >= MARKER_PX, `${c} overlaps at ${zoom}`);
+    }));
+  }
+}
 
 console.log('all tests passed');

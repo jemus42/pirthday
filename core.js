@@ -306,11 +306,31 @@ function decodeState(hash, now = new Date()) {
   };
 }
 
+const ZOOM_STEPS = [20, 40, 80, 160, 320]; // px per year
+const DEFAULT_ZOOM = 80;
+const MARKER_PX = 24; // smallest comfortable tap target
+const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
+
+function dateToX(date, start, pxPerYear) {
+  return ((date - start) / MS_PER_YEAR) * pxPerYear;
+}
+
+function assignOffsets(xs, size = MARKER_PX) {
+  const lastInRow = [];
+  return xs.map((x) => {
+    let row = lastInRow.findIndex((last) => x - last >= size);
+    if (row === -1) row = lastInRow.length;
+    lastInRow[row] = x;
+    return row;
+  });
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     CONSTANTS, KINDS, DEFAULT_CONSTANTS, DEFAULT_KINDS,
     buildMilestones, isPastDate, getRelativeTime,
     parseBirthday, calculateMilestones, buildICS,
     cleanName, isValidBirthday, personLabel, encodeState, decodeState,
+    ZOOM_STEPS, DEFAULT_ZOOM, MARKER_PX, dateToX, assignOffsets,
   };
 }
