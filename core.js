@@ -1,0 +1,237 @@
+// Gamma function (for factorials) using Lanczos approximation
+function gamma(z) {
+  if (z < 0.5) {
+    return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
+  }
+  z -= 1;
+  const g = 7;
+  const c = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+  ];
+  let x = c[0];
+  for (let i = 1; i < g + 2; i++) {
+    x += c[i] / (z + i);
+  }
+  const t = z + g + 0.5;
+  return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+}
+
+const MAX_YEARS = 101; // keeps π's original 32-term reach (32π ≈ 100.5 years)
+
+const CONSTANTS = {
+  pi: {
+    key: 'pi', symbol: 'π', value: Math.PI, name: 'Pirthday', term: 'pirthday',
+    approx: '3.14159265359…', shape: 'circle',
+  },
+  e: {
+    key: 'e', symbol: 'e', value: Math.E, name: 'Eirthday', term: 'eirthday',
+    approx: '2.71828182846…', shape: 'square',
+  },
+  phi: {
+    key: 'phi', symbol: 'φ', value: (1 + Math.sqrt(5)) / 2, name: 'Phirthday', term: 'phirthday',
+    approx: '1.61803398875…', shape: 'triangle',
+  },
+  delta: {
+    key: 'delta', symbol: 'δ', value: 4.66920160910299, name: 'Deltirthday', term: 'deltirthday',
+    approx: '4.66920160910…', shape: 'diamond',
+  },
+};
+
+const KINDS = [
+  { key: 'multiple', label: 'Multiples', example: '2π' },
+  { key: 'power', label: 'Powers', example: 'π²' },
+  { key: 'root', label: 'Roots', example: '√π' },
+  { key: 'exponential', label: 'Exponentials', example: '2^π' },
+  { key: 'factorial', label: 'Factorials', example: 'π!' },
+  { key: 'cross', label: 'π meets e', example: 'π^e' },
+];
+
+const DEFAULT_CONSTANTS = ['pi'];
+const DEFAULT_KINDS = ['multiple', 'power'];
+
+function superscript(n) {
+  return String(n).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+}
+
+const GENERATORS = {
+  *multiple(v, s) {
+    for (let n = 1; n * v <= MAX_YEARS; n++) yield [n * v, `${n}${s}`];
+  },
+  *power(v, s) {
+    for (let n = 2; v ** n <= MAX_YEARS; n++) yield [v ** n, `${s}${superscript(n)}`];
+  },
+  *root(v, s) {
+    yield [Math.sqrt(v), `√${s}`];
+  },
+  *exponential(v, s) {
+    yield [v ** v, `${s}^${s}`];
+    for (const base of [2, 3, 4]) yield [base ** v, `${base}^${s}`];
+  },
+  *factorial(v, s) {
+    const fact = gamma(v + 1);
+    for (let n = 1; n <= 14; n++) yield [n * fact, `${n === 1 ? '' : n}${s}!`];
+  },
+};
+
+function crossMilestones(constantKeys) {
+  const owners = constantKeys.filter((k) => k === 'pi' || k === 'e');
+  if (!owners.length) return [];
+  // With both selected, each term goes to its base so it appears only once.
+  const owner = (base) => (owners.includes(base) ? base : owners[0]);
+  return [
+    { multiplier: Math.PI ** Math.E, label: 'π^e', kind: 'cross', constant: owner('pi') },
+    { multiplier: Math.E ** Math.PI, label: 'e^π', kind: 'cross', constant: owner('e') },
+  ];
+}
+
+function buildMilestones(constantKeys, kinds) {
+  const milestones = kinds.includes('cross') ? crossMilestones(constantKeys) : [];
+  for (const constant of constantKeys) {
+    const { value, symbol } = CONSTANTS[constant];
+    for (const kind of kinds) {
+      if (!GENERATORS[kind]) continue;
+      for (const [multiplier, label] of GENERATORS[kind](value, symbol)) {
+        if (multiplier <= MAX_YEARS) milestones.push({ multiplier, label, kind, constant });
+      }
+    }
+  }
+  return milestones.sort((a, b) => a.multiplier - b.multiplier);
+}
+
+function addYearsToDate(date, years) {
+  const result = new Date(date);
+  const wholeYears = Math.floor(years);
+  const fractionalYear = years - wholeYears;
+
+  result.setFullYear(result.getFullYear() + wholeYears);
+
+  // Add fractional year as days (accounting for leap years)
+  const yearStart = new Date(result.getFullYear(), 0, 1);
+  const yearEnd = new Date(result.getFullYear() + 1, 0, 1);
+  const daysInYear = (yearEnd - yearStart) / (1000 * 60 * 60 * 24);
+  const additionalDays = Math.round(fractionalYear * daysInYear);
+
+  result.setDate(result.getDate() + additionalDays);
+
+  return result;
+}
+
+function formatDate(date) {
+  return date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+
+function startOfDay(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function isPastDate(date, now) {
+  return date < startOfDay(now);
+}
+
+function getRelativeTime(date, now = new Date()) {
+  const diffMs = date - startOfDay(now);
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    const absDays = Math.abs(diffDays);
+    if (absDays < 30) return `${absDays} day${absDays === 1 ? '' : 's'} ago`;
+    if (absDays < 365) {
+      const months = Math.round(absDays / 30);
+      return `${months} month${months === 1 ? '' : 's'} ago`;
+    }
+    const years = Math.round(absDays / 365);
+    return `${years} year${years === 1 ? '' : 's'} ago`;
+  } else if (diffDays === 0) {
+    return 'Today!';
+  } else {
+    if (diffDays < 30) return `in ${diffDays} day${diffDays === 1 ? '' : 's'}`;
+    if (diffDays < 365) {
+      const months = Math.round(diffDays / 30);
+      return `in ${months} month${months === 1 ? '' : 's'}`;
+    }
+    const years = Math.round(diffDays / 365);
+    return `in ${years} year${years === 1 ? '' : 's'}`;
+  }
+}
+
+function calculatePirthdays(birthday, c) {
+  const now = new Date();
+  return buildMilestones([c.key], DEFAULT_KINDS).map((m) => {
+    const date = addYearsToDate(birthday, m.multiplier);
+    return {
+      ...m,
+      date,
+      isPast: isPastDate(date, now),
+      yearsValue: m.multiplier.toFixed(4),
+    };
+  });
+}
+
+function icsEscape(text) {
+  return String(text)
+    .replace(/[\\;,]/g, (m) => '\\' + m)
+    .replace(/\n/g, '\\n');
+}
+
+function icsDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}${m}${day}`;
+}
+
+function icsStamp(d) {
+  // 2026-07-06T12:00:00.000Z -> 20260706T120000Z
+  return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function foldLine(line) {
+  if (line.length <= 75) return line;
+  let out = line.slice(0, 75);
+  let rest = line.slice(75);
+  while (rest.length > 74) {
+    out += '\r\n ' + rest.slice(0, 74);
+    rest = rest.slice(74);
+  }
+  return out + '\r\n ' + rest;
+}
+
+function buildICS(pirthdays, c, birthday) {
+  const stamp = icsStamp(new Date());
+  const base = birthday.getTime();
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//pirthday//EN',
+    'CALSCALE:GREGORIAN',
+  ];
+
+  for (const p of pirthdays.filter((x) => !x.isPast)) {
+    const end = new Date(p.date.getFullYear(), p.date.getMonth(), p.date.getDate() + 1);
+    lines.push('BEGIN:VEVENT');
+    lines.push(`UID:${base}-${p.multiplier.toFixed(4)}@pirthday`);
+    lines.push(`DTSTAMP:${stamp}`);
+    lines.push(`DTSTART;VALUE=DATE:${icsDate(p.date)}`);
+    lines.push(`DTEND;VALUE=DATE:${icsDate(end)}`);
+    lines.push(`SUMMARY:${icsEscape(`${p.label} ${c.name} · ≈${p.yearsValue} years`)}`);
+    lines.push(`DESCRIPTION:${icsEscape(`Your ${p.label} ${c.term}: ≈${p.yearsValue} years old.`)}`);
+    lines.push('END:VEVENT');
+  }
+
+  lines.push('END:VCALENDAR');
+  return lines.map(foldLine).join('\r\n') + '\r\n';
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CONSTANTS, KINDS, DEFAULT_CONSTANTS, DEFAULT_KINDS,
+    buildMilestones, isPastDate, getRelativeTime, calculatePirthdays, buildICS,
+  };
+}
